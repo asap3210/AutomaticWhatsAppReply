@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/app_name"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchEnabled"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Respuesta automática activada" />
+
+        <!-- Estado y permisos -->
+        <TextView
+            style="@style/TextAppearance.Material3.TitleMedium"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="1. Permisos" />
+
+        <TextView
+            android:id="@+id/textStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" />
+
+        <Button
+            android:id="@+id/buttonPermissions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Conceder permisos de llamadas y notificaciones" />
+
+        <Button
+            android:id="@+id/buttonAccessibility"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Activar el servicio de accesibilidad" />
+
+        <Button
+            android:id="@+id/buttonBattery"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Quitar la optimización de batería" />
+
+        <!-- Cuándo enviar -->
+        <TextView
+            style="@style/TextAppearance.Material3.TitleMedium"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="2. Cuándo enviar" />
+
+        <RadioGroup
+            android:id="@+id/radioTrigger"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <RadioButton
+                android:id="@+id/radioRings"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Por número de tonos" />
+
+            <RadioButton
+                android:id="@+id/radioSeconds"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Por segundos" />
+        </RadioGroup>
+
+        <LinearLayout
+            android:id="@+id/groupRings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/editRings"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Tonos"
+                android:inputType="number" />
+
+            <EditText
+                android:id="@+id/editSecondsPerRing"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Segundos por tono"
+                android:inputType="number" />
+        </LinearLayout>
+
+        <EditText
+            android:id="@+id/editSeconds"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Segundos sonando sin contestar"
+            android:inputType="number" />
+
+        <EditText
+            android:id="@+id/editCountryCode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Prefijo de país por defecto (34 = España)"
+            android:inputType="number" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchBusiness"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Usar WhatsApp Business en vez de WhatsApp" />
+
+        <Button
+            android:id="@+id/buttonSaveSettings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Guardar" />
+
+        <!-- Mensajes -->
+        <TextView
+            style="@style/TextAppearance.Material3.TitleMedium"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="3. Mensajes predeterminados" />
+
+        <LinearLayout
+            android:id="@+id/listMessages"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <EditText
+            android:id="@+id/editNewMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Nuevo mensaje"
+            android:inputType="textMultiLine|textCapSentences" />
+
+        <Button
+            android:id="@+id/buttonAddMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Añadir mensaje" />
+
+        <!-- Números -->
+        <TextView
+            style="@style/TextAppearance.Material3.TitleMedium"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="4. Números seleccionados" />
+
+        <LinearLayout
+            android:id="@+id/listContacts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <Button
+            android:id="@+id/buttonPickContact"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Añadir desde la agenda" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/editContactName"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Nombre"
+                android:inputType="textPersonName|textCapWords" />
+
+            <EditText
+                android:id="@+id/editContactNumber"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Teléfono"
+                android:inputType="phone" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/buttonAddContact"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Añadir número" />
+
+        <!-- Registro -->
+        <TextView
+            style="@style/TextAppearance.Material3.TitleMedium"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Registro" />
+
+        <TextView
+            android:id="@+id/textLog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textIsSelectable="true"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/buttonClearLog"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Borrar registro" />
+    </LinearLayout>
+</ScrollView>

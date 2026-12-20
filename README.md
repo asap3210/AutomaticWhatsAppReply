@@ -1,0 +1,59 @@
+# Respuesta automática por WhatsApp (Android)
+
+App Android que, cuando una llamada de uno de los números que eliges suena sin contestar durante
+un número de tonos (o de segundos) que tú fijas, envía a ese número un WhatsApp con un mensaje
+elegido de tu lista de mensajes predeterminados.
+
+## Cómo funciona
+
+1. La app escucha el estado del teléfono. Cuando una llamada entrante empieza a sonar, cuenta el tiempo.
+2. Si la llamada se contesta, no hace nada.
+3. Si deja de sonar sin contestarse (cuelga quien llama o la rechazas), comprueba:
+   - que el número está en tu lista, y
+   - que ha sonado al menos el umbral configurado (tonos × segundos por tono, o segundos).
+4. Abre WhatsApp con el mensaje ya escrito para ese número, y un servicio de accesibilidad pulsa
+   **Enviar** y vuelve a la pantalla de inicio.
+
+Detalles importantes:
+
+- **Tonos**: Android no informa de los tonos, así que se calculan a partir del tiempo. En España
+  un tono dura unos 5 segundos (ajustable en "Segundos por tono").
+- **Móvil bloqueado**: si el móvil está bloqueado, el mensaje espera y se envía en cuanto lo
+  desbloquees (caduca a las 6 horas).
+- **Plan B**: si el servicio de accesibilidad no está activo, o no encuentra el botón Enviar en
+  30 segundos (por ejemplo, porque WhatsApp ha cambiado su diseño), te deja una notificación;
+  al tocarla se abre WhatsApp con el mensaje escrito y solo tienes que pulsar Enviar.
+- Los mensajes predeterminados empiezan por "Mensaje automático:" para que quien llama sepa
+  que no lo has escrito tú en ese momento. Puedes cambiarlos.
+- Se usa con tu propia cuenta de WhatsApp (o WhatsApp Business, seleccionable). WhatsApp no
+  ofrece una forma oficial de enviar mensajes automáticos desde cuentas personales; esta app
+  simula la pulsación de Enviar, así que úsala con moderación.
+
+## Instalación
+
+1. Descarga el APK: en GitHub, pestaña **Actions** → última ejecución de "Compilar APK" →
+   apartado **Artifacts** → `RespuestaWhatsApp-apk` (es un .zip con el `app-release.apk`).
+2. Pásalo al móvil y ábrelo. Android pedirá permitir "instalar apps de origen desconocido".
+3. Abre la app y, en la sección **1. Permisos**:
+   - **Conceder permisos de llamadas y notificaciones**.
+   - **Activar el servicio de accesibilidad**. En Android 13 o superior, al estar instalada fuera
+     de Play Store, puede salir como "Ajuste restringido". Ve a Ajustes → Aplicaciones →
+     Respuesta WhatsApp → menú ⋮ → **Permitir ajustes restringidos**, y vuelve a activarlo.
+   - **Quitar la optimización de batería**, para que Android no cierre la app.
+4. En **2. Cuándo enviar** elige tonos o segundos, el prefijo de país (34 para España) y pulsa
+   **Guardar**.
+5. En **3. Mensajes predeterminados** revisa o añade mensajes.
+6. En **4. Números seleccionados** añade los números (desde la agenda o a mano) y elige qué
+   mensaje recibe cada uno. Con **Probar envío** puedes comprobar que el envío automático funciona.
+
+El **Registro** al final de la pantalla muestra qué ha pasado con cada llamada.
+
+## Compilar
+
+El APK se compila automáticamente en GitHub Actions con cada push. En local:
+
+```
+./gradlew assembleRelease
+```
+
+Requiere el Android SDK (compileSdk 35) y JDK 17 o superior.

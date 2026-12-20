@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AutoWhatsApp" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#128C7E</item>
+        <item name="colorSecondary">#25D366</item>
+    </style>
+</resources>
