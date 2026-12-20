@@ -68,44 +68,107 @@ class WhatsAppAccessibilityService : AccessibilityService() {
         }
         store.pendingLaunchedAt = System.currentTimeMillis()
 
+        // Además de reaccionar a los eventos, revisa la pantalla cada medio segundo por si
+        // WhatsApp no envía eventos cuando el chat termina de cargarse.
+        handler.post(pollRunnable)
+
         // Si en este tiempo no se ha encontrado el botón Enviar, pasa al plan B.
         handler.postDelayed({
             if (store.pendingNumber == number && store.pendingLaunchedAt != 0L) {
-                store.log("$name: no se encontró el botón Enviar, aviso para enviar a mano")
+                store.log("$name: no se pudo pulsar Enviar (${describeSendCandidates()}), aviso para enviar a mano")
                 WhatsAppSender.notifyManualSend(this, name, number, text)
                 store.clearPending()
             }
         }, SEND_TIMEOUT_MS)
     }
 
+    private val pollRunnable = object : Runnable {
+        override fun run() {
+            if (!isWaitingToSend()) return
+            trySend()
+            if (isWaitingToSend()) handler.postDelayed(this, 500)
+        }
+    }
+
+    private fun isWaitingToSend(): Boolean {
+        val launchedAt = store.pendingLaunchedAt
+        return launchedAt != 0L && System.currentTimeMillis() - launchedAt <= SEND_TIMEOUT_MS
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null || !::store.isInitialized) return
-        val pkg = event.packageName?.toString() ?: return
-        if (pkg != store.whatsAppPackage) return
+        if (event.packageName?.toString() != store.whatsAppPackage) return
+        if (isWaitingToSend()) trySend()
+    }
 
-        val launchedAt = store.pendingLaunchedAt
-        if (launchedAt == 0L || System.currentTimeMillis() - launchedAt > SEND_TIMEOUT_MS) return
+    private fun trySend() {
+        val root = whatsAppRoot() ?: return
+        val button = findSendButton(root) ?: return
+        val target = clickableSelfOrParent(button) ?: return
+        if (!target.isEnabled) return
 
-        val root = rootInActiveWindow ?: return
-        val sendButton = findSendButton(root, pkg) ?: return
-        if (!sendButton.isEnabled) return
-
-        if (sendButton.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+        if (target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
             store.log("${store.pendingName}: WhatsApp enviado")
             store.clearPending()
+            handler.removeCallbacks(pollRunnable)
             // Vuelve a la pantalla de inicio para no dejar WhatsApp abierto.
             handler.postDelayed({ performGlobalAction(GLOBAL_ACTION_HOME) }, 800)
         }
     }
 
-    private fun findSendButton(root: AccessibilityNodeInfo, pkg: String): AccessibilityNodeInfo? {
-        root.findAccessibilityNodeInfosByViewId("$pkg:id/send").firstOrNull()?.let { return it }
-        for (label in SEND_LABELS) {
-            root.findAccessibilityNodeInfosByText(label)
-                .firstOrNull { it.isClickable && it.contentDescription?.toString().equals(label, ignoreCase = true) }
-                ?.let { return it }
+    /** Raíz de la ventana de WhatsApp, aunque no sea la ventana activa. */
+    private fun whatsAppRoot(): AccessibilityNodeInfo? {
+        val pkg = store.whatsAppPackage
+        rootInActiveWindow?.takeIf { it.packageName?.toString() == pkg }?.let { return it }
+        return windows.mapNotNull { it.root }.firstOrNull { it.packageName?.toString() == pkg }
+    }
+
+    private fun findSendButton(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        val pkg = store.whatsAppPackage
+        for (id in SEND_IDS) {
+            root.findAccessibilityNodeInfosByViewId("$pkg:id/$id").firstOrNull()?.let { return it }
+        }
+        return findByDescription(root, 0)
+    }
+
+    /** Recorre la pantalla buscando un elemento cuya descripción sea "Enviar"/"Send". */
+    private fun findByDescription(node: AccessibilityNodeInfo, depth: Int): AccessibilityNodeInfo? {
+        if (depth > 40) return null
+        val desc = node.contentDescription?.toString()?.trim()
+        if (desc != null && SEND_LABELS.any { desc.equals(it, ignoreCase = true) }) return node
+        for (i in 0 until node.childCount) {
+            val child = node.getChild(i) ?: continue
+            findByDescription(child, depth + 1)?.let { return it }
         }
         return null
+    }
+
+    private fun clickableSelfOrParent(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        var current: AccessibilityNodeInfo? = node
+        var steps = 0
+        while (current != null && steps < 5) {
+            if (current.isClickable) return current
+            current = current.parent
+            steps++
+        }
+        return null
+    }
+
+    /** Texto de diagnóstico para el registro cuando no se consigue enviar. */
+    private fun describeSendCandidates(): String {
+        val root = whatsAppRoot() ?: return "ventana de WhatsApp no visible"
+        val found = mutableListOf<String>()
+        fun walk(node: AccessibilityNodeInfo, depth: Int) {
+            if (depth > 40 || found.size >= 5) return
+            val id = node.viewIdResourceName ?: ""
+            val desc = node.contentDescription?.toString() ?: ""
+            if (id.contains("send", ignoreCase = true) || desc.contains("envi", ignoreCase = true) ||
+                desc.contains("send", ignoreCase = true)
+            ) found += "${id.substringAfter(":id/")}|$desc|click=${node.isClickable}"
+            for (i in 0 until node.childCount) node.getChild(i)?.let { walk(it, depth + 1) }
+        }
+        walk(root, 0)
+        return if (found.isEmpty()) "sin botón Enviar a la vista" else found.joinToString("; ")
     }
 
     companion object {
@@ -115,5 +178,6 @@ class WhatsAppAccessibilityService : AccessibilityService() {
 
         private const val SEND_TIMEOUT_MS = 30_000L
         private val SEND_LABELS = listOf("Enviar", "Send")
+        private val SEND_IDS = listOf("send", "send_container", "conversation_send", "send_button")
     }
 }
