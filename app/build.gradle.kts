@@ -15,11 +15,28 @@ android {
         versionName = "1.0"
     }
 
+    // Clave fija para que cada versión se instale encima de la anterior.
+    // En GitHub Actions viene de los secretos KEYSTORE_BASE64 y KEYSTORE_PASSWORD;
+    // si no existen, se firma con la clave de depuración.
+    val keystoreFile = rootProject.file("release.jks")
+    val keystorePassword = System.getenv("KEYSTORE_PASSWORD")
+    val hasReleaseKey = keystoreFile.exists() && !keystorePassword.isNullOrEmpty()
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = keystoreFile
+                storePassword = keystorePassword
+                keyAlias = "app"
+                keyPassword = keystorePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Firmado con la clave de depuración para poder instalarlo directamente.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
     }
 
