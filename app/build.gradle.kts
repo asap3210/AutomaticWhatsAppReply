@@ -11,8 +11,8 @@ android {
         applicationId = "com.asap3210.autowhatsapp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
+        versionName = "1.$versionCode"
     }
 
     // Clave fija para que cada versión se instale encima de la anterior.

@@ -5,12 +5,15 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -27,9 +30,22 @@ jobs:
       - name: Compilar
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: ./gradlew --no-daemon assembleRelease
-      - name: Subir APK
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk RespuestaWhatsApp.apk
+      - name: Subir APK como artefacto
         uses: actions/upload-artifact@v4
         with:
           name: RespuestaWhatsApp-apk
-          path: app/build/outputs/apk/release/app-release.apk
+          path: RespuestaWhatsApp.apk
+      - name: Publicar versión descargable
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.${{ github.run_number }}" RespuestaWhatsApp.apk \
+            --target "${{ github.sha }}" \
+            --title "Respuesta WhatsApp v1.${{ github.run_number }}" \
+            --notes "APK compilado automáticamente. Descarga RespuestaWhatsApp.apk e instálalo en el móvil." \
+            --latest

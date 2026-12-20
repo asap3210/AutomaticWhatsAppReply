@@ -31,8 +31,8 @@ Detalles importantes:
 
 ## Instalación
 
-1. Descarga el APK: en GitHub, pestaña **Actions** → última ejecución de "Compilar APK" →
-   apartado **Artifacts** → `RespuestaWhatsApp-apk` (es un .zip con el `app-release.apk`).
+1. Descarga el APK desde el móvil con este enlace, que siempre apunta a la última versión:
+   https://github.com/asap3210/AutomaticWhatsAppReply/releases/latest/download/RespuestaWhatsApp.apk
 2. Pásalo al móvil y ábrelo. Android pedirá permitir "instalar apps de origen desconocido".
 3. Abre la app y, en la sección **1. Permisos**:
    - **Conceder permisos de llamadas y notificaciones**.
