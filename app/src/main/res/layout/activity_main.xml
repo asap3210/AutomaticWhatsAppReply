@@ -112,35 +112,6 @@
             android:hint="Segundos sonando sin contestar"
             android:inputType="number" />
 
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/switchSchedule"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Solo dentro de un horario" />
-
-        <LinearLayout
-            android:id="@+id/groupSchedule"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/buttonScheduleStart"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:layout_weight="1" />
-
-            <Button
-                android:id="@+id/buttonScheduleEnd"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-        </LinearLayout>
-
         <EditText
             android:id="@+id/editCountryCode"
             android:layout_width="match_parent"

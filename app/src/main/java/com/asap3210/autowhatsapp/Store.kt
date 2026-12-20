@@ -51,34 +51,6 @@ class Store(context: Context) {
         get() = prefs.getBoolean("send_sms", true)
         set(v) = prefs.edit().putBoolean("send_sms", v).apply()
 
-    // ---- Horario de actividad ----
-
-    var scheduleEnabled: Boolean
-        get() = prefs.getBoolean("schedule_enabled", false)
-        set(v) = prefs.edit().putBoolean("schedule_enabled", v).apply()
-
-    /** Minutos desde medianoche. */
-    var scheduleStart: Int
-        get() = prefs.getInt("schedule_start", 9 * 60)
-        set(v) = prefs.edit().putInt("schedule_start", v).apply()
-
-    var scheduleEnd: Int
-        get() = prefs.getInt("schedule_end", 21 * 60)
-        set(v) = prefs.edit().putInt("schedule_end", v).apply()
-
-    /** true si ahora toca responder. El rango puede cruzar la medianoche (p. ej. 22:00 a 07:00). */
-    fun isWithinSchedule(now: java.util.Calendar = java.util.Calendar.getInstance()): Boolean {
-        if (!scheduleEnabled) return true
-        val t = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE)
-        val start = scheduleStart
-        val end = scheduleEnd
-        return when {
-            start == end -> true
-            start < end -> t in start until end
-            else -> t >= start || t < end
-        }
-    }
-
     var useBusiness: Boolean
         get() = prefs.getBoolean("use_business", false)
         set(v) = prefs.edit().putBoolean("use_business", v).apply()

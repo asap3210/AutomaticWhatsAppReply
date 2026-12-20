@@ -112,7 +112,6 @@ class MainActivity : AppCompatActivity() {
         editSeconds.setText(store.seconds.toString())
         editCountryCode.setText(store.countryCode)
         switchBusiness.isChecked = store.useBusiness
-        setupSchedule()
         findViewById<MaterialSwitch>(R.id.switchSendWhatsApp).apply {
             isChecked = store.sendWhatsApp
             setOnCheckedChangeListener { _, checked -> store.sendWhatsApp = checked }
@@ -402,51 +401,6 @@ class MainActivity : AppCompatActivity() {
         store.useBusiness = switchBusiness.isChecked
         refreshStatus()
         toast("Guardado: se enviará tras ${store.thresholdSeconds} s sonando sin contestar")
-    }
-
-    // ---- Horario de actividad ----
-
-    private fun setupSchedule() {
-        val group = findViewById<View>(R.id.groupSchedule)
-        val startButton = findViewById<Button>(R.id.buttonScheduleStart)
-        val endButton = findViewById<Button>(R.id.buttonScheduleEnd)
-
-        fun fmt(minutes: Int) = String.format(java.util.Locale.ROOT, "%02d:%02d", minutes / 60, minutes % 60)
-        fun render() {
-            group.visibility = if (store.scheduleEnabled) View.VISIBLE else View.GONE
-            startButton.text = "Desde ${fmt(store.scheduleStart)}"
-            endButton.text = "Hasta ${fmt(store.scheduleEnd)}"
-        }
-        fun pick(initial: Int, onPicked: (Int) -> Unit) {
-            android.app.TimePickerDialog(this, { _, h, m ->
-                onPicked(h * 60 + m)
-                render()
-                toast(scheduleSummary())
-            }, initial / 60, initial % 60, true).show()
-        }
-
-        findViewById<MaterialSwitch>(R.id.switchSchedule).apply {
-            isChecked = store.scheduleEnabled
-            setOnCheckedChangeListener { _, checked ->
-                store.scheduleEnabled = checked
-                render()
-                if (checked) toast(scheduleSummary())
-            }
-        }
-        startButton.setOnClickListener { pick(store.scheduleStart) { store.scheduleStart = it } }
-        endButton.setOnClickListener { pick(store.scheduleEnd) { store.scheduleEnd = it } }
-        render()
-    }
-
-    private fun scheduleSummary(): String {
-        fun fmt(minutes: Int) = String.format(java.util.Locale.ROOT, "%02d:%02d", minutes / 60, minutes % 60)
-        val start = store.scheduleStart
-        val end = store.scheduleEnd
-        return when {
-            start == end -> "Activa todo el día"
-            start < end -> "Activa de ${fmt(start)} a ${fmt(end)}"
-            else -> "Activa de ${fmt(start)} a ${fmt(end)} del día siguiente"
-        }
     }
 
     // ---- Mensajes ----
