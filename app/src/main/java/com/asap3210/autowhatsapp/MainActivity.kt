@@ -246,11 +246,46 @@ class MainActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
             row.addView(Button(this, null, android.R.attr.borderlessButtonStyle).apply {
+                text = "Editar"
+                setOnClickListener { editMessage(index) }
+            })
+            row.addView(Button(this, null, android.R.attr.borderlessButtonStyle).apply {
                 text = "Borrar"
                 setOnClickListener { deleteMessage(index) }
             })
             listMessages.addView(row)
         }
+    }
+
+    private fun editMessage(index: Int) {
+        val current = store.messages.getOrNull(index) ?: return
+        val input = EditText(this).apply {
+            setText(current)
+            setSelection(current.length)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            minLines = 3
+        }
+        val container = android.widget.FrameLayout(this).apply {
+            setPadding(48, 16, 48, 0)
+            addView(input)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Editar mensaje ${index + 1}")
+            .setView(container)
+            .setPositiveButton("Guardar") { _, _ ->
+                val text = input.text.toString().trim()
+                if (text.isEmpty()) {
+                    toast("El mensaje no puede quedar vacío")
+                    return@setPositiveButton
+                }
+                store.messages = store.messages.toMutableList().also { it[index] = text }
+                renderMessages()
+                renderContacts()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun deleteMessage(index: Int) {

@@ -42,7 +42,7 @@ Detalles importantes:
    - **Quitar la optimización de batería**, para que Android no cierre la app.
 4. En **2. Cuándo enviar** elige tonos o segundos, el prefijo de país (34 para España) y pulsa
    **Guardar**.
-5. En **3. Mensajes predeterminados** revisa o añade mensajes.
+5. En **3. Mensajes predeterminados** revisa, edita (botón Editar), borra o añade mensajes.
 6. En **4. Números seleccionados** añade los números (desde la agenda o a mano) y elige qué
    mensaje recibe cada uno. Con **Probar envío** puedes comprobar que el envío automático funciona.
 
