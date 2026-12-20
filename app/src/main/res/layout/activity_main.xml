@@ -48,7 +48,7 @@
             android:id="@+id/buttonAccessibility"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Activar el servicio de accesibilidad" />
+            android:text="Asistente: activar accesibilidad paso a paso" />
 
         <Button
             android:id="@+id/buttonBattery"

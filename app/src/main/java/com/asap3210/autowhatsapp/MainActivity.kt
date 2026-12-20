@@ -51,7 +51,10 @@ class MainActivity : AppCompatActivity() {
         }.toTypedArray()
 
     private val permissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refreshStatus() }
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            refreshStatus()
+            if (wizardStep == WizardStep.PERMISSIONS) continueWizard()
+        }
 
     private val contactPicker =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -91,9 +94,13 @@ class MainActivity : AppCompatActivity() {
         }
 
         findViewById<Button>(R.id.buttonPermissions).setOnClickListener {
+            wizardStep = WizardStep.PERMISSIONS
             permissionLauncher.launch(requiredPermissions)
         }
-        findViewById<Button>(R.id.buttonAccessibility).setOnClickListener { openAccessibilitySettings() }
+        findViewById<Button>(R.id.buttonAccessibility).setOnClickListener {
+            wizardStep = WizardStep.NONE
+            continueWizard()
+        }
         findViewById<Button>(R.id.buttonBattery).setOnClickListener { requestIgnoreBattery() }
 
         // Ajustes de cuándo enviar
@@ -146,7 +153,14 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         refreshStatus()
         renderLog()
+        // Al abrir la app o volver de Ajustes, el asistente busca solo lo que falta.
+        if (!wizardShownOnce || wizardStep != WizardStep.NONE) {
+            wizardShownOnce = true
+            continueWizard()
+        }
     }
+
+    private var wizardShownOnce = false
 
     // ---- Estado y permisos ----
 
@@ -181,24 +195,123 @@ class MainActivity : AppCompatActivity() {
         false
     }
 
-    private fun openAccessibilitySettings() {
-        AlertDialog.Builder(this)
-            .setTitle("Activar accesibilidad")
-            .setMessage(
-                "En la siguiente pantalla busca \"${getString(R.string.accessibility_label)}\" y actívalo.\n\n" +
-                    "Si aparece como \"Ajuste restringido\" o no te deja activarlo: ve a Ajustes > Aplicaciones > " +
-                    "${getString(R.string.app_name)}, pulsa el menú ⋮ de arriba a la derecha y elige " +
-                    "\"Permitir ajustes restringidos\". Después vuelve a intentarlo."
+    // ---- Asistente de permisos ----
+    //
+    // Ninguna app puede concederse a sí misma la accesibilidad ni los "ajustes restringidos":
+    // el asistente lleva al usuario a cada pantalla, le dice qué pulsar y, al volver,
+    // comprueba si ya está hecho y pasa al siguiente paso.
+
+    private enum class WizardStep { NONE, PERMISSIONS, ACCESSIBILITY, RESTRICTED, ACCESSIBILITY_AGAIN, BATTERY }
+
+    private var wizardStep = WizardStep.NONE
+    private var wizardDialog: AlertDialog? = null
+
+    private fun permissionsGranted() = requiredPermissions.all {
+        ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun batteryOk() =
+        getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+
+    /** Decide el siguiente paso pendiente y lo muestra. Se llama al abrir la app y al volver de Ajustes. */
+    private fun continueWizard() {
+        wizardDialog?.dismiss()
+        val next = when {
+            !permissionsGranted() -> WizardStep.PERMISSIONS
+            !isAccessibilityEnabled() -> when (wizardStep) {
+                // Volvemos de intentar activar la accesibilidad y sigue apagada:
+                // en Android 13+ casi seguro está bloqueada como "ajuste restringido".
+                WizardStep.ACCESSIBILITY ->
+                    if (Build.VERSION.SDK_INT >= 33) WizardStep.RESTRICTED else WizardStep.ACCESSIBILITY
+                WizardStep.RESTRICTED -> WizardStep.ACCESSIBILITY_AGAIN
+                WizardStep.ACCESSIBILITY_AGAIN ->
+                    if (Build.VERSION.SDK_INT >= 33) WizardStep.RESTRICTED else WizardStep.ACCESSIBILITY
+                else -> WizardStep.ACCESSIBILITY
+            }
+            !batteryOk() && wizardStep != WizardStep.BATTERY -> WizardStep.BATTERY
+            else -> WizardStep.NONE
+        }
+        if (next == WizardStep.NONE) {
+            if (wizardStep != WizardStep.NONE) toast("Todo listo ✅ La app ya puede enviar sola")
+            wizardStep = WizardStep.NONE
+            return
+        }
+        showWizardStep(next)
+    }
+
+    private fun showWizardStep(step: WizardStep) {
+        val label = getString(R.string.accessibility_label)
+        val (title, message, button) = when (step) {
+            WizardStep.PERMISSIONS -> Triple(
+                "Paso 1: permisos",
+                "La app necesita ver las llamadas entrantes y mostrar avisos. Pulsa Continuar y acepta todo lo que te pregunte.",
+                "Continuar",
             )
-            .setPositiveButton("Abrir ajustes") { _, _ ->
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            }
-            .setNeutralButton("Info de la app") { _, _ ->
-                startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
-                )
-            }
+            WizardStep.ACCESSIBILITY -> Triple(
+                "Paso 2: accesibilidad",
+                "Te llevo a la pantalla de \"$label\". Activa el interruptor y acepta.\n\n" +
+                    "Si sale un aviso de \"Ajuste restringido\" o el interruptor no se deja activar, pulsa Aceptar en el aviso y vuelve aquí con la flecha atrás: te llevo a desbloquearlo.",
+                "Ir a accesibilidad",
+            )
+            WizardStep.RESTRICTED -> Triple(
+                "Paso 3: permitir ajustes restringidos",
+                "Android bloquea la accesibilidad en apps instaladas fuera de Play Store. Te llevo a la información de la app:\n\n" +
+                    "1. Pulsa el menú ⋮ arriba a la derecha.\n" +
+                    "2. Elige \"Permitir ajustes restringidos\" y confirma con tu PIN o huella.\n" +
+                    "3. Vuelve aquí con la flecha atrás.\n\n" +
+                    "Si no ves el menú ⋮, vuelve atrás y repite el paso de accesibilidad: la opción solo aparece después de que Android la bloquee una vez.",
+                "Ir a info de la app",
+            )
+            WizardStep.ACCESSIBILITY_AGAIN -> Triple(
+                "Paso 4: activar accesibilidad",
+                "Ahora sí: te llevo otra vez a \"$label\". Activa el interruptor, acepta y vuelve aquí.",
+                "Ir a accesibilidad",
+            )
+            WizardStep.BATTERY -> Triple(
+                "Último paso: batería",
+                "Para que Android no cierre la app cuando no la usas, permite que funcione sin optimización de batería. Pulsa Permitir en el siguiente aviso.",
+                "Continuar",
+            )
+            WizardStep.NONE -> return
+        }
+        wizardStep = step
+        wizardDialog = AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setCancelable(false)
+            .setPositiveButton(button) { _, _ -> runWizardStep(step) }
+            .setNegativeButton("Más tarde") { _, _ -> wizardStep = WizardStep.NONE }
             .show()
+    }
+
+    private fun runWizardStep(step: WizardStep) {
+        when (step) {
+            WizardStep.PERMISSIONS -> permissionLauncher.launch(requiredPermissions)
+            WizardStep.ACCESSIBILITY, WizardStep.ACCESSIBILITY_AGAIN -> openAccessibilityPage()
+            WizardStep.RESTRICTED -> startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+            )
+            WizardStep.BATTERY -> requestIgnoreBattery()
+            WizardStep.NONE -> Unit
+        }
+    }
+
+    /** Abre directamente la ficha del servicio de accesibilidad de esta app, o la lista si no se puede. */
+    private fun openAccessibilityPage() {
+        val component = ComponentName(this, WhatsAppAccessibilityService::class.java)
+        val direct = Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
+            .putExtra(Intent.EXTRA_COMPONENT_NAME, component.flattenToString())
+        try {
+            startActivity(direct)
+        } catch (e: Exception) {
+            val list = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+                // Algunos móviles resaltan la opción con esta clave.
+                val key = component.flattenToString()
+                putExtra(":settings:fragment_args_key", key)
+                putExtra(":settings:show_fragment_args", Bundle().apply { putString(":settings:fragment_args_key", key) })
+            }
+            startActivity(list)
+        }
     }
 
     @SuppressLint("BatteryLife")

@@ -36,7 +36,10 @@ Detalles importantes:
 1. Descarga el APK desde el móvil con este enlace, que siempre apunta a la última versión:
    https://github.com/asap3210/AutomaticWhatsAppReply/releases/latest/download/RespuestaWhatsApp.apk
 2. Pásalo al móvil y ábrelo. Android pedirá permitir "instalar apps de origen desconocido".
-3. Abre la app y, en la sección **1. Permisos**:
+3. Abre la app. Un asistente te lleva solo a cada pantalla de Ajustes que hace falta y te dice
+   qué pulsar (permisos, accesibilidad, "Permitir ajustes restringidos" y batería). Si lo
+   cierras, puedes volver a lanzarlo con el botón **Asistente** de la sección **1. Permisos**.
+   Lo que hace el asistente, por si lo prefieres a mano:
    - **Conceder permisos de llamadas y notificaciones**.
    - **Activar el servicio de accesibilidad**. En Android 13 o superior, al estar instalada fuera
      de Play Store, puede salir como "Ajuste restringido". Ve a Ajustes → Aplicaciones →
