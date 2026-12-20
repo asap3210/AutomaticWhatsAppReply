@@ -175,7 +175,7 @@ class Store(context: Context) {
         const val PENDING_EXPIRY_MS = 6 * 60 * 60 * 1000L // 6 horas
 
         val DEFAULT_MESSAGES = listOf(
-            "Hola, en estos momentos no te puedo contestar. Cuando pueda te llamo. Un beso. (Mensaje automático)",
+            "Hola, en estos momentos no te puedo contestar. Cuando pueda te llamo. Si quieres mándame un mensaje y cuando pueda te contesto. Un beso 😘 (Mensaje automático)",
             "Hola, en estos momentos no te puedo contestar. Cuando pueda te llamo. Gracias. (Mensaje automático)",
             "Mensaje automático: no he podido contestar tu llamada. Te respondo en cuanto pueda.",
             "Mensaje automático: ahora mismo estoy ocupado. Te llamo en cuanto pueda.",
