@@ -51,7 +51,8 @@ Detalles importantes:
    **Guardar**.
 5. En **3. Mensajes predeterminados** revisa, edita (botón Editar), borra o añade mensajes.
 6. En **4. Números seleccionados** añade los números (desde la agenda o a mano) y elige qué
-   mensaje recibe cada uno. Con **Probar envío** puedes comprobar que el envío automático funciona.
+   mensaje recibe cada uno. Con **🕒 Horario** eliges para cada persona en qué horas se le responde
+   (puede cruzar la medianoche, p. ej. 22:00 a 07:00); fuera de ese horario no se le envía nada. Con **Probar envío** puedes comprobar que el envío automático funciona.
 
 El **Registro** al final de la pantalla muestra qué ha pasado con cada llamada.
 

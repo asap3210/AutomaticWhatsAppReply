@@ -540,9 +540,41 @@ class MainActivity : AppCompatActivity() {
                     renderContacts()
                 }
             })
+            block.addView(Button(this, null, android.R.attr.borderlessButtonStyle).apply {
+                text = "🕒 Horario: ${contact.scheduleText()}"
+                isAllCaps = false
+                setOnClickListener { editSchedule(index) }
+            })
             block.addView(buttons)
             listContacts.addView(block)
         }
+    }
+
+    private fun editSchedule(index: Int) {
+        val contact = store.contacts.getOrNull(index) ?: return
+        fun save(updated: WatchedContact) {
+            store.contacts = store.contacts.toMutableList().also { it[index] = updated }
+            renderContacts()
+            toast("${updated.name}: responde ${updated.scheduleText()}")
+        }
+        fun pickTime(title: String, initial: Int, onPicked: (Int) -> Unit) {
+            android.app.TimePickerDialog(this, { _, h, m -> onPicked(h * 60 + m) }, initial / 60, initial % 60, true)
+                .apply { setTitle(title) }
+                .show()
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Horario de ${contact.name}")
+            .setMessage("Ahora: responde ${contact.scheduleText()}.\n\nPuedes elegir un rango que cruce la medianoche, por ejemplo de 22:00 a 07:00.")
+            .setPositiveButton("Elegir horario") { _, _ ->
+                pickTime("Desde", contact.scheduleStart) { start ->
+                    pickTime("Hasta", contact.scheduleEnd) { end ->
+                        save(contact.copy(scheduleEnabled = true, scheduleStart = start, scheduleEnd = end))
+                    }
+                }
+            }
+            .setNeutralButton("A cualquier hora") { _, _ -> save(contact.copy(scheduleEnabled = false)) }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun testSend(index: Int) {

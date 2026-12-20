@@ -8,7 +8,36 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-data class WatchedContact(val name: String, val number: String, val messageIndex: Int)
+data class WatchedContact(
+    val name: String,
+    val number: String,
+    val messageIndex: Int,
+    /** Si es false, se responde a cualquier hora. */
+    val scheduleEnabled: Boolean = false,
+    /** Minutos desde medianoche. */
+    val scheduleStart: Int = 9 * 60,
+    val scheduleEnd: Int = 21 * 60,
+) {
+    /** true si a esta hora toca responder a este número. El rango puede cruzar la medianoche. */
+    fun isWithinSchedule(now: java.util.Calendar = java.util.Calendar.getInstance()): Boolean {
+        if (!scheduleEnabled) return true
+        val t = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE)
+        return when {
+            scheduleStart == scheduleEnd -> true
+            scheduleStart < scheduleEnd -> t in scheduleStart until scheduleEnd
+            else -> t >= scheduleStart || t < scheduleEnd
+        }
+    }
+
+    fun scheduleText(): String {
+        fun fmt(m: Int) = String.format(java.util.Locale.ROOT, "%02d:%02d", m / 60, m % 60)
+        return when {
+            !scheduleEnabled || scheduleStart == scheduleEnd -> "a cualquier hora"
+            scheduleStart < scheduleEnd -> "de ${fmt(scheduleStart)} a ${fmt(scheduleEnd)}"
+            else -> "de ${fmt(scheduleStart)} a ${fmt(scheduleEnd)} (día siguiente)"
+        }
+    }
+}
 
 enum class TriggerMode { RINGS, SECONDS }
 
@@ -78,13 +107,23 @@ class Store(context: Context) {
             val arr = JSONArray(prefs.getString("contacts", "[]"))
             return List(arr.length()) {
                 val o = arr.getJSONObject(it)
-                WatchedContact(o.getString("name"), o.getString("number"), o.optInt("message", 0))
+                WatchedContact(
+                    o.getString("name"),
+                    o.getString("number"),
+                    o.optInt("message", 0),
+                    o.optBoolean("schedule", false),
+                    o.optInt("start", 9 * 60),
+                    o.optInt("end", 21 * 60),
+                )
             }
         }
         set(v) {
             val arr = JSONArray()
             v.forEach {
-                arr.put(JSONObject().put("name", it.name).put("number", it.number).put("message", it.messageIndex))
+                arr.put(
+                    JSONObject().put("name", it.name).put("number", it.number).put("message", it.messageIndex)
+                        .put("schedule", it.scheduleEnabled).put("start", it.scheduleStart).put("end", it.scheduleEnd)
+                )
             }
             prefs.edit().putString("contacts", arr.toString()).apply()
         }
