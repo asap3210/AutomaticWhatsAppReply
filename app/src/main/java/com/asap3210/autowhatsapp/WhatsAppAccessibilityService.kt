@@ -1,6 +1,8 @@
 package com.asap3210.autowhatsapp
 
 import android.accessibilityservice.AccessibilityService
+import android.app.KeyguardManager
+import android.os.Build
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -19,6 +21,12 @@ import androidx.core.content.ContextCompat
 class WhatsAppAccessibilityService : AccessibilityService() {
 
     private val handler = Handler(Looper.getMainLooper())
+
+    /** Evita repetir el intento de desbloqueo en bucle para el mismo envío. */
+    private var unlockAttempted = false
+
+    /** true si la app quitó la pantalla de bloqueo y debe volver a bloquear tras enviar. */
+    var relockAfterSend = false
     private lateinit var store: Store
 
     private val unlockReceiver = object : BroadcastReceiver() {
@@ -47,17 +55,32 @@ class WhatsAppAccessibilityService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
+    fun resetUnlockAttempt() {
+        unlockAttempted = false
+    }
+
     /** Abre WhatsApp para el envío pendiente si el móvil está desbloqueado. */
     fun launchPendingIfPossible() {
         if (!store.hasPending()) return
         val name = store.pendingName ?: ""
         val number = store.pendingNumber ?: return
         val text = store.pendingText ?: return
+        if (isWaitingToSend()) return // WhatsApp ya está abierto para este envío.
 
         if (!WhatsAppSender.isDeviceUnlocked(this)) {
-            store.log("$name: móvil bloqueado, se enviará al desbloquearlo")
+            val keyguard = getSystemService(KeyguardManager::class.java)
+            if (!keyguard.isDeviceLocked && !unlockAttempted) {
+                // Bloqueo sin PIN/patrón/huella, o Smart Lock activo: se puede quitar la
+                // pantalla de bloqueo sin credenciales, enviar y volver a bloquear.
+                unlockAttempted = true
+                store.log("$name: móvil bloqueado sin contraseña, despertando pantalla para enviar")
+                startActivity(Intent(this, WakeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } else {
+                store.log("$name: móvil bloqueado con PIN, patrón o huella, se enviará al desbloquearlo")
+            }
             return
         }
+        unlockAttempted = false
         try {
             startActivity(WhatsAppSender.buildWhatsAppIntent(this, number, text))
         } catch (e: Exception) {
@@ -112,7 +135,15 @@ class WhatsAppAccessibilityService : AccessibilityService() {
             store.clearPending()
             handler.removeCallbacks(pollRunnable)
             // Vuelve a la pantalla de inicio para no dejar WhatsApp abierto.
-            handler.postDelayed({ performGlobalAction(GLOBAL_ACTION_HOME) }, 800)
+            val relock = relockAfterSend
+            relockAfterSend = false
+            handler.postDelayed({
+                performGlobalAction(GLOBAL_ACTION_HOME)
+                // Si la app quitó la pantalla de bloqueo, la vuelve a poner.
+                if (relock && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    handler.postDelayed({ performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) }, 500)
+                }
+            }, 800)
         }
     }
 

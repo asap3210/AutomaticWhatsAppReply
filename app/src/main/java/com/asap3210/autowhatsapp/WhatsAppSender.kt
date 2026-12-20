@@ -33,6 +33,7 @@ object WhatsAppSender {
             store.clearPending()
             return
         }
+        service.resetUnlockAttempt()
         service.launchPendingIfPossible()
     }
 

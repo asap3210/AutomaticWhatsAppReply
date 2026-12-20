@@ -18,8 +18,10 @@ Detalles importantes:
 
 - **Tonos**: Android no informa de los tonos, así que se calculan a partir del tiempo. En España
   un tono dura unos 5 segundos (ajustable en "Segundos por tono").
-- **Móvil bloqueado**: si el móvil está bloqueado, el mensaje espera y se envía en cuanto lo
-  desbloquees (caduca a las 6 horas).
+- **Móvil bloqueado**: si el bloqueo no pide PIN, patrón ni huella (solo deslizar, o Smart Lock
+  activo porque estás en casa o con un dispositivo de confianza), la app enciende la pantalla,
+  envía el mensaje y vuelve a bloquear. Con PIN, patrón o huella Android no deja abrir WhatsApp
+  a ninguna app: el mensaje espera y se envía en cuanto desbloquees (caduca a las 6 horas).
 - **Plan B**: si el servicio de accesibilidad no está activo, o no encuentra el botón Enviar en
   30 segundos (por ejemplo, porque WhatsApp ha cambiado su diseño), te deja una notificación;
   al tocarla se abre WhatsApp con el mensaje escrito y solo tienes que pulsar Enviar.
