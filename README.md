@@ -47,7 +47,8 @@ Detalles importantes:
      de Play Store, puede salir como "Ajuste restringido". Ve a Ajustes → Aplicaciones →
      Respuesta WhatsApp → menú ⋮ → **Permitir ajustes restringidos**, y vuelve a activarlo.
    - **Quitar la optimización de batería**, para que Android no cierre la app.
-4. En **2. Cuándo enviar** elige tonos o segundos, el prefijo de país (34 para España) y pulsa
+4. En **2. Cuándo enviar** elige tonos o segundos, si quieres un horario de actividad
+   ("Solo dentro de un horario", desde/hasta; puede cruzar la medianoche, p. ej. 22:00 a 07:00), el prefijo de país (34 para España) y pulsa
    **Guardar**.
 5. En **3. Mensajes predeterminados** revisa, edita (botón Editar), borra o añade mensajes.
 6. En **4. Números seleccionados** añade los números (desde la agenda o a mano) y elige qué

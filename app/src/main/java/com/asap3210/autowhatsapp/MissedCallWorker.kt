@@ -27,6 +27,11 @@ class MissedCallWorker(context: Context, params: WorkerParameters) : Worker(cont
         val contact = store.contacts.firstOrNull { PhoneUtils.sameNumber(it.number, number) }
             ?: return Result.success() // No es un número seleccionado.
 
+        if (!store.isWithinSchedule()) {
+            store.log("${contact.name}: llamada fuera del horario de actividad, no se envía nada")
+            return Result.success()
+        }
+
         val threshold = store.thresholdSeconds
         if (ringSeconds < threshold) {
             store.log("${contact.name}: sonó ${ringSeconds}s (< ${threshold}s), no se envía nada")
