@@ -47,7 +47,7 @@ class MainActivity : AppCompatActivity() {
         get() = buildList {
             add(Manifest.permission.READ_PHONE_STATE)
             add(Manifest.permission.READ_CALL_LOG)
-            add(Manifest.permission.SEND_SMS)
+            if (store.sendSms) add(Manifest.permission.SEND_SMS)
             if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
         }.toTypedArray()
 
@@ -118,7 +118,10 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<MaterialSwitch>(R.id.switchSendSms).apply {
             isChecked = store.sendSms
-            setOnCheckedChangeListener { _, checked -> store.sendSms = checked }
+            setOnCheckedChangeListener { _, checked ->
+                store.sendSms = checked
+                refreshStatus()
+            }
         }
         updateTriggerVisibility()
         findViewById<Button>(R.id.buttonSaveSettings).setOnClickListener { saveSettings() }
@@ -163,11 +166,18 @@ class MainActivity : AppCompatActivity() {
         refreshStatus()
         renderLog()
         // Al abrir la app o volver de Ajustes, el asistente busca solo lo que falta.
-        if (!wizardShownOnce || wizardStep != WizardStep.NONE) {
+        // Solo se avanza al volver de una pantalla de Ajustes abierta por el asistente;
+        // las peticiones de permisos avanzan desde su propio resultado.
+        if (!wizardShownOnce) {
             wizardShownOnce = true
+            continueWizard()
+        } else if (awaitingSettingsReturn) {
+            awaitingSettingsReturn = false
             continueWizard()
         }
     }
+
+    private var awaitingSettingsReturn = false
 
     private var wizardShownOnce = false
 
@@ -183,7 +193,7 @@ class MainActivity : AppCompatActivity() {
 
         fun mark(ok: Boolean) = if (ok) "✅" else "❌"
         textStatus.text = buildString {
-            appendLine("${mark(permissionsOk)} Permisos de llamadas y notificaciones")
+            appendLine("${mark(permissionsOk)} Permisos de llamadas${if (store.sendSms) ", SMS" else ""} y notificaciones")
             appendLine("${mark(accessibilityOk)} Servicio de accesibilidad (para pulsar Enviar)")
             appendLine("${mark(batteryOk)} Sin optimización de batería (recomendado)")
             append("${mark(whatsAppOk)} ${if (store.useBusiness) "WhatsApp Business" else "WhatsApp"} instalado")
@@ -210,7 +220,7 @@ class MainActivity : AppCompatActivity() {
     // el asistente lleva al usuario a cada pantalla, le dice qué pulsar y, al volver,
     // comprueba si ya está hecho y pasa al siguiente paso.
 
-    private enum class WizardStep { NONE, PERMISSIONS, ACCESSIBILITY, RESTRICTED, ACCESSIBILITY_AGAIN, BATTERY }
+    private enum class WizardStep { NONE, PERMISSIONS, PERMISSIONS_SETTINGS, ACCESSIBILITY, RESTRICTED, ACCESSIBILITY_AGAIN, BATTERY }
 
     private var wizardStep = WizardStep.NONE
     private var wizardDialog: AlertDialog? = null
@@ -219,6 +229,19 @@ class MainActivity : AppCompatActivity() {
         ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
     }
 
+    private fun missingPermissionNames(): String = requiredPermissions
+        .filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
+        .map {
+            when (it) {
+                Manifest.permission.SEND_SMS -> "SMS"
+                Manifest.permission.READ_CALL_LOG -> "Registro de llamadas"
+                Manifest.permission.READ_PHONE_STATE -> "Teléfono"
+                else -> "Notificaciones"
+            }
+        }
+        .distinct()
+        .joinToString(", ")
+
     private fun batteryOk() =
         getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
 
@@ -226,7 +249,11 @@ class MainActivity : AppCompatActivity() {
     private fun continueWizard() {
         wizardDialog?.dismiss()
         val next = when {
-            !permissionsGranted() -> WizardStep.PERMISSIONS
+            // Si tras pedirlos siguen denegados (Android los bloquea sin preguntar en apps
+            // instaladas fuera de Play Store, sobre todo el de SMS), se va a la ficha de la app.
+            !permissionsGranted() ->
+                if (wizardStep == WizardStep.PERMISSIONS) WizardStep.PERMISSIONS_SETTINGS
+                else WizardStep.PERMISSIONS
             !isAccessibilityEnabled() -> when (wizardStep) {
                 // Volvemos de intentar activar la accesibilidad y sigue apagada:
                 // en Android 13+ casi seguro está bloqueada como "ajuste restringido".
@@ -255,6 +282,14 @@ class MainActivity : AppCompatActivity() {
                 "Paso 1: permisos",
                 "La app necesita ver las llamadas entrantes, enviar SMS y mostrar avisos. Pulsa Continuar y acepta todo lo que te pregunte.",
                 "Continuar",
+            )
+            WizardStep.PERMISSIONS_SETTINGS -> Triple(
+                "Paso 1b: desbloquear permisos",
+                "Android no ha dejado conceder ${missingPermissionNames()}. Te llevo a la información de la app:\n\n" +
+                    "1. Pulsa el menú ⋮ arriba a la derecha y elige \"Permitir ajustes restringidos\" (confírmalo con tu PIN o huella). Si no aparece, sigue con el punto 2.\n" +
+                    "2. Entra en Permisos y pon en Permitir: ${missingPermissionNames()}.\n" +
+                    "3. Vuelve aquí con la flecha atrás.",
+                "Ir a info de la app",
             )
             WizardStep.ACCESSIBILITY -> Triple(
                 "Paso 2: accesibilidad",
@@ -296,11 +331,22 @@ class MainActivity : AppCompatActivity() {
     private fun runWizardStep(step: WizardStep) {
         when (step) {
             WizardStep.PERMISSIONS -> permissionLauncher.launch(requiredPermissions)
-            WizardStep.ACCESSIBILITY, WizardStep.ACCESSIBILITY_AGAIN -> openAccessibilityPage()
-            WizardStep.RESTRICTED -> startActivity(
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
-            )
-            WizardStep.BATTERY -> requestIgnoreBattery()
+            WizardStep.PERMISSIONS_SETTINGS -> {
+                awaitingSettingsReturn = true
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            }
+            WizardStep.ACCESSIBILITY, WizardStep.ACCESSIBILITY_AGAIN -> {
+                awaitingSettingsReturn = true
+                openAccessibilityPage()
+            }
+            WizardStep.RESTRICTED -> {
+                awaitingSettingsReturn = true
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            }
+            WizardStep.BATTERY -> {
+                awaitingSettingsReturn = true
+                requestIgnoreBattery()
+            }
             WizardStep.NONE -> Unit
         }
     }
