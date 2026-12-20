@@ -1,8 +1,10 @@
-# Respuesta automática por WhatsApp (Android)
+# Respuesta automática por WhatsApp y SMS (Android)
 
 App Android que, cuando una llamada de uno de los números que eliges suena sin contestar durante
-un número de tonos (o de segundos) que tú fijas, envía a ese número un WhatsApp con un mensaje
-elegido de tu lista de mensajes predeterminados.
+un número de tonos (o de segundos) que tú fijas, envía a ese número el mismo mensaje por WhatsApp
+y por SMS (cada canal se puede activar o desactivar), elegido de tu lista de mensajes
+predeterminados. El SMS sale al momento aunque el móvil esté bloqueado; el WhatsApp sigue las
+reglas de bloqueo explicadas abajo.
 
 ## Cómo funciona
 

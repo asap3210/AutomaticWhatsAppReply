@@ -47,6 +47,7 @@ class MainActivity : AppCompatActivity() {
         get() = buildList {
             add(Manifest.permission.READ_PHONE_STATE)
             add(Manifest.permission.READ_CALL_LOG)
+            add(Manifest.permission.SEND_SMS)
             if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
         }.toTypedArray()
 
@@ -111,6 +112,14 @@ class MainActivity : AppCompatActivity() {
         editSeconds.setText(store.seconds.toString())
         editCountryCode.setText(store.countryCode)
         switchBusiness.isChecked = store.useBusiness
+        findViewById<MaterialSwitch>(R.id.switchSendWhatsApp).apply {
+            isChecked = store.sendWhatsApp
+            setOnCheckedChangeListener { _, checked -> store.sendWhatsApp = checked }
+        }
+        findViewById<MaterialSwitch>(R.id.switchSendSms).apply {
+            isChecked = store.sendSms
+            setOnCheckedChangeListener { _, checked -> store.sendSms = checked }
+        }
         updateTriggerVisibility()
         findViewById<Button>(R.id.buttonSaveSettings).setOnClickListener { saveSettings() }
 
@@ -244,7 +253,7 @@ class MainActivity : AppCompatActivity() {
         val (title, message, button) = when (step) {
             WizardStep.PERMISSIONS -> Triple(
                 "Paso 1: permisos",
-                "La app necesita ver las llamadas entrantes y mostrar avisos. Pulsa Continuar y acepta todo lo que te pregunte.",
+                "La app necesita ver las llamadas entrantes, enviar SMS y mostrar avisos. Pulsa Continuar y acepta todo lo que te pregunte.",
                 "Continuar",
             )
             WizardStep.ACCESSIBILITY -> Triple(
@@ -495,14 +504,21 @@ class MainActivity : AppCompatActivity() {
         val text = store.messageFor(contact)
         AlertDialog.Builder(this)
             .setTitle("Probar envío")
-            .setMessage("Se enviará ahora de verdad este WhatsApp a ${contact.name}:\n\n$text")
+            .setMessage("Se enviará ahora de verdad este mensaje a ${contact.name} por ${channelsText()}:\n\n$text")
             .setPositiveButton("Enviar") { _, _ ->
                 store.log("${contact.name}: envío de prueba")
-                WhatsAppSender.queue(this, contact.name, contact.number, text)
+                if (store.sendSms) SmsSender.send(this, contact.name, contact.number, text)
+                if (store.sendWhatsApp) WhatsAppSender.queue(this, contact.name, contact.number, text)
+                renderLog()
             }
             .setNegativeButton("Cancelar", null)
             .show()
     }
+
+    private fun channelsText(): String = listOfNotNull(
+        "WhatsApp".takeIf { store.sendWhatsApp },
+        "SMS".takeIf { store.sendSms },
+    ).joinToString(" y ").ifEmpty { "ningún canal (actívalos en la sección 2)" }
 
     // ---- Registro ----
 

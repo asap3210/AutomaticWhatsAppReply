@@ -42,7 +42,7 @@
             android:id="@+id/buttonPermissions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Conceder permisos de llamadas y notificaciones" />
+            android:text="Conceder permisos de llamadas, SMS y notificaciones" />
 
         <Button
             android:id="@+id/buttonAccessibility"
@@ -118,6 +118,18 @@
             android:layout_height="wrap_content"
             android:hint="Prefijo de país por defecto (34 = España)"
             android:inputType="number" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchSendWhatsApp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Enviar por WhatsApp" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchSendSms"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Enviar por SMS (funciona aunque el móvil esté bloqueado)" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/switchBusiness"

@@ -33,8 +33,10 @@ class MissedCallWorker(context: Context, params: WorkerParameters) : Worker(cont
             return Result.success()
         }
 
-        store.log("${contact.name}: sonó ${ringSeconds}s sin contestar, preparando WhatsApp")
-        WhatsAppSender.queue(applicationContext, contact.name, contact.number, store.messageFor(contact))
+        val text = store.messageFor(contact)
+        store.log("${contact.name}: sonó ${ringSeconds}s sin contestar, enviando mensaje")
+        if (store.sendSms) SmsSender.send(applicationContext, contact.name, contact.number, text)
+        if (store.sendWhatsApp) WhatsAppSender.queue(applicationContext, contact.name, contact.number, text)
         return Result.success()
     }
 

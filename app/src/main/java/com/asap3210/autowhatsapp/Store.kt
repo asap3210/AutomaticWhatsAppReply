@@ -43,6 +43,14 @@ class Store(context: Context) {
         get() = prefs.getString("country_code", "34")!!
         set(v) = prefs.edit().putString("country_code", v).apply()
 
+    var sendWhatsApp: Boolean
+        get() = prefs.getBoolean("send_whatsapp", true)
+        set(v) = prefs.edit().putBoolean("send_whatsapp", v).apply()
+
+    var sendSms: Boolean
+        get() = prefs.getBoolean("send_sms", true)
+        set(v) = prefs.edit().putBoolean("send_sms", v).apply()
+
     var useBusiness: Boolean
         get() = prefs.getBoolean("use_business", false)
         set(v) = prefs.edit().putBoolean("use_business", v).apply()

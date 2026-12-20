@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Respuesta WhatsApp</string>
-    <string name="accessibility_label">Respuesta WhatsApp: envío automático</string>
-    <string name="accessibility_description">Permite a Respuesta WhatsApp pulsar el botón Enviar de WhatsApp cuando tiene que mandar un mensaje automático tras una llamada sin contestar. Solo actúa dentro de WhatsApp y solo cuando la propia app lo ha abierto.</string>
+    <string name="app_name">Respuesta automática</string>
+    <string name="accessibility_label">Respuesta automática: envío por WhatsApp</string>
+    <string name="accessibility_description">Permite a Respuesta automática pulsar el botón Enviar de WhatsApp cuando tiene que mandar un mensaje automático tras una llamada sin contestar. Solo actúa dentro de WhatsApp y solo cuando la propia app lo ha abierto.</string>
 </resources>
