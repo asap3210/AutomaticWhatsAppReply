@@ -25,15 +25,33 @@ object SmsSender {
                 SmsManager.getDefault()
             }
             val phone = "+" + PhoneUtils.toInternational(number, store.countryCode)
-            val parts = sms.divideMessage(text)
+            val smsText = withoutEmoji(text)
+            val parts = sms.divideMessage(smsText)
             if (parts.size > 1) {
                 sms.sendMultipartTextMessage(phone, null, parts, null, null)
             } else {
-                sms.sendTextMessage(phone, null, text, null, null)
+                sms.sendTextMessage(phone, null, smsText, null, null)
             }
-            store.log("$name: SMS enviado")
+            store.log("$name: SMS enviado (${parts.size} SMS)")
         } catch (e: Exception) {
             store.log("$name: error al enviar el SMS (${e.javaClass.simpleName})")
         }
+    }
+
+    /** Quita emojis (solo en el SMS): con emoji el SMS ocupa más del doble. */
+    fun withoutEmoji(text: String): String {
+        val out = StringBuilder()
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            val type = Character.getType(cp)
+            val isEmoji = Character.isSupplementaryCodePoint(cp) ||
+                type == Character.OTHER_SYMBOL.toInt() ||
+                cp == 0x200D || // unión de emojis
+                cp in 0xFE00..0xFE0F // selectores de variante
+            if (!isEmoji) out.appendCodePoint(cp)
+            i += Character.charCount(cp)
+        }
+        return out.toString().replace(Regex(" {2,}"), " ").replace(" .", ".").trim()
     }
 }
